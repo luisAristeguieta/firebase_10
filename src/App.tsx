@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { ProductoForm } from "./components/ProductoForm";
 import { ProductoList } from "./components/ProductoList";
 import {
   eliminarProducto,
-  obtenerProductos,
-  obtenerTecnologiaDisponible,
+  suscribirProductos,
 } from "./services/productoService";
 import type { Producto } from "./types/producto";
 
@@ -18,32 +17,33 @@ function App() {
   const [indexErrorUrl, setIndexErrorUrl] = useState<string | null>(null);
   const [errorConsulta, setErrorConsulta] = useState<string | null>(null);
 
-  const cargarProductos = useCallback(async () => {
+  useEffect(() => {
     setCargando(true);
     setIndexErrorUrl(null);
     setErrorConsulta(null);
 
-    try {
-      const lista = filtroTecnologia
-        ? await obtenerTecnologiaDisponible()
-        : await obtenerProductos();
-      setProductos(lista);
-    } catch (err) {
-      const message =
-        err instanceof Error ? err.message : "Error desconocido al cargar.";
-      const urlMatch = message.match(/https:\/\/console\.firebase\.google\.com\S+/);
-      if (urlMatch) {
-        setIndexErrorUrl(urlMatch[0]);
+    const unsubscribe = suscribirProductos(
+      filtroTecnologia,
+      (lista) => {
+        setProductos(lista);
+        setCargando(false);
+      },
+      (err) => {
+        const message =
+          err instanceof Error ? err.message : "Error desconocido al sincronizar.";
+        const urlMatch = message.match(
+          /https:\/\/console\.firebase\.google\.com\S+/
+        );
+        if (urlMatch) {
+          setIndexErrorUrl(urlMatch[0]);
+        }
+        setErrorConsulta(message);
+        setCargando(false);
       }
-      setErrorConsulta(message);
-    } finally {
-      setCargando(false);
-    }
-  }, [filtroTecnologia]);
+    );
 
-  useEffect(() => {
-    void cargarProductos();
-  }, [cargarProductos]);
+    return () => unsubscribe();
+  }, [filtroTecnologia]);
 
   const manejarEliminar = async (producto: Producto) => {
     const confirmado = confirm(
@@ -59,7 +59,6 @@ function App() {
       if (productoSeleccionado?.id === producto.id) {
         setProductoSeleccionado(null);
       }
-      await cargarProductos();
       alert(`Producto "${producto.nombre}" eliminado correctamente.`);
     } catch (err) {
       const message =
@@ -79,16 +78,14 @@ function App() {
         </div>
         <h1 className="app-title">Gestión de Productos</h1>
         <p className="app-lead">
-          Catálogo conectado con Cloud Firestore.
+          Catálogo conectado en tiempo real con Cloud Firestore.
         </p>
       </header>
 
       <main className="app-main">
         <ProductoForm
           productoSeleccionado={productoSeleccionado}
-          onGuardadoExitoso={() => {
-            void cargarProductos();
-          }}
+          onGuardadoExitoso={() => {}}
           onCancelarEdicion={() => setProductoSeleccionado(null)}
         />
 

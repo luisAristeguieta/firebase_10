@@ -1,0 +1,2 @@
+Evidencia de edición en vivo (sincronización en tiempo real con Cloud Firestore):
+https://drive.google.com/file/d/1ER_V7nGy3XwBYmc1BKi2IH74m1KHUGMK/view?usp=sharing

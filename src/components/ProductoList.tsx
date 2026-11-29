@@ -27,17 +27,22 @@ export function ProductoList({
     <section className="card list-card" aria-labelledby="list-title">
       <div className="card-header list-header-row">
         <div>
-          <span className="pill-tag pill-periwinkle">
-            {productos.length}{" "}
-            {productos.length === 1 ? "producto" : "productos"}
-          </span>
+          <div className="header-badge-row" style={{ marginBottom: "8px" }}>
+            <span className="pill-tag pill-periwinkle">
+              {productos.length}{" "}
+              {productos.length === 1 ? "producto" : "productos"}
+            </span>
+            <span className="pill-tag pill-mint">
+              Sincronización en vivo activa (onSnapshot)
+            </span>
+          </div>
           <h2 id="list-title" className="card-title">
             Inventario en Cloud Firestore
           </h2>
           <p className="card-subtitle">
             {filtroTecnologia
-              ? 'Consulta compuesta: categoría "Tecnología", stock > 0, ordenado por stock ascendente.'
-              : "Listado general de documentos obtenidos mediante getDocs()."}
+              ? 'Consulta compuesta en tiempo real: categoría "Tecnología", stock > 0, ordenado por stock ascendente.'
+              : "Listado general actualizado automáticamente mediante onSnapshot()."}
           </p>
         </div>
 

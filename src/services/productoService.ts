@@ -4,11 +4,13 @@ import {
   deleteDoc,
   doc,
   getDocs,
+  onSnapshot,
   orderBy,
   query,
   updateDoc,
   where,
   type QueryDocumentSnapshot,
+  type Unsubscribe,
 } from "firebase/firestore";
 import { db } from "../firebase/config";
 import type { Producto, ProductoInput } from "../types/producto";
@@ -82,4 +84,29 @@ export async function actualizarProducto(
 export async function eliminarProducto(id: string): Promise<void> {
   const docRef = doc(db, COLLECTION_NAME, id);
   await deleteDoc(docRef);
+}
+
+export function suscribirProductos(
+  soloTecnologia: boolean,
+  onNext: (productos: Producto[]) => void,
+  onError: (error: Error) => void
+): Unsubscribe {
+  const consulta = soloTecnologia
+    ? query(
+        collection(db, COLLECTION_NAME),
+        where("categoria", "==", "Tecnología"),
+        where("stock", ">", 0),
+        orderBy("stock", "asc")
+      )
+    : collection(db, COLLECTION_NAME);
+
+  return onSnapshot(
+    consulta,
+    (snapshot) => {
+      onNext(snapshot.docs.map(mapDocumentoAProducto));
+    },
+    (error) => {
+      onError(error);
+    }
+  );
 }
