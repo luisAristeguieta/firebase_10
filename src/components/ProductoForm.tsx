@@ -1,17 +1,51 @@
-import { useState, type FormEvent } from "react";
-import { crearProducto } from "../services/productoService";
+import { useEffect, useState, type FormEvent } from "react";
+import {
+  actualizarProducto,
+  crearProducto,
+} from "../services/productoService";
+import type { Producto } from "../types/producto";
 
-export function ProductoForm() {
+interface ProductoFormProps {
+  productoSeleccionado: Producto | null;
+  onGuardadoExitoso: () => void;
+  onCancelarEdicion: () => void;
+}
+
+export function ProductoForm({
+  productoSeleccionado,
+  onGuardadoExitoso,
+  onCancelarEdicion,
+}: ProductoFormProps) {
   const [nombre, setNombre] = useState("");
   const [categoria, setCategoria] = useState("Tecnología");
   const [precio, setPrecio] = useState("");
   const [stock, setStock] = useState("");
+  const [proveedorNombre, setProveedorNombre] = useState("");
+  const [proveedorCiudad, setProveedorCiudad] = useState("");
   const [guardando, setGuardando] = useState(false);
+
+  const enEdicion = productoSeleccionado !== null;
+
+  useEffect(() => {
+    if (productoSeleccionado) {
+      setNombre(productoSeleccionado.nombre);
+      setCategoria(productoSeleccionado.categoria);
+      setPrecio(String(productoSeleccionado.precio));
+      setStock(String(productoSeleccionado.stock));
+      setProveedorNombre(productoSeleccionado.proveedor?.nombre ?? "");
+      setProveedorCiudad(productoSeleccionado.proveedor?.ciudad ?? "");
+    } else {
+      limpiarFormulario();
+    }
+  }, [productoSeleccionado]);
 
   const limpiarFormulario = () => {
     setNombre("");
+    setCategoria("Tecnología");
     setPrecio("");
     setStock("");
+    setProveedorNombre("");
+    setProveedorCiudad("");
   };
 
   const guardarProducto = async (event: FormEvent<HTMLFormElement>) => {
@@ -42,24 +76,41 @@ export function ProductoForm() {
       return;
     }
 
+    const proveedorFinal = {
+      nombre: proveedorNombre.trim() || "Sin asignar",
+      ciudad: proveedorCiudad.trim() || "N/A",
+    };
+
     setGuardando(true);
     try {
-      const id = await crearProducto({
-        nombre: nombreTrimmed,
-        categoria: categoriaTrimmed,
-        precio: precioNum,
-        stock: stockNum,
-        proveedor: {
-          nombre: "Sin asignar",
-          ciudad: "N/A",
-        },
-      });
-      limpiarFormulario();
-      alert(`Producto registrado exitosamente. ID generado: ${id}`);
+      if (enEdicion && productoSeleccionado) {
+        await actualizarProducto(productoSeleccionado.id, {
+          nombre: nombreTrimmed,
+          categoria: categoriaTrimmed,
+          precio: precioNum,
+          stock: stockNum,
+          proveedor: proveedorFinal,
+        });
+        limpiarFormulario();
+        onCancelarEdicion();
+        onGuardadoExitoso();
+        alert(`Producto "${nombreTrimmed}" actualizado correctamente.`);
+      } else {
+        const id = await crearProducto({
+          nombre: nombreTrimmed,
+          categoria: categoriaTrimmed,
+          precio: precioNum,
+          stock: stockNum,
+          proveedor: proveedorFinal,
+        });
+        limpiarFormulario();
+        onGuardadoExitoso();
+        alert(`Producto registrado exitosamente. ID generado: ${id}`);
+      }
     } catch (err) {
       const message =
         err instanceof Error ? err.message : "Error desconocido al guardar.";
-      alert(`No se pudo registrar el producto: ${message}`);
+      alert(`No se pudo guardar el producto: ${message}`);
     } finally {
       setGuardando(false);
     }
@@ -68,13 +119,16 @@ export function ProductoForm() {
   return (
     <section className="card form-card" aria-labelledby="form-title">
       <div className="card-header">
-        <span className="pill-tag pill-mint">Cloud Firestore</span>
+        <span className="pill-tag pill-mint">
+          {enEdicion ? "Modo edición" : "Cloud Firestore"}
+        </span>
         <h2 id="form-title" className="card-title">
-          Registrar nuevo producto
+          {enEdicion ? "Editar producto" : "Registrar nuevo producto"}
         </h2>
         <p className="card-subtitle">
-          Ingresa los datos del producto para almacenarlo en la colección{" "}
-          <code>productos</code>.
+          {enEdicion
+            ? `Modificando el documento ${productoSeleccionado.id} en la colección productos.`
+            : "Ingresa los datos del producto y su proveedor para almacenarlo en la colección productos."}
         </p>
       </div>
 
@@ -135,15 +189,52 @@ export function ProductoForm() {
               required
             />
           </div>
+
+          <div className="field">
+            <label htmlFor="proveedorNombre">Nombre del proveedor</label>
+            <input
+              id="proveedorNombre"
+              type="text"
+              placeholder="Ej. Distribuidora ABC"
+              value={proveedorNombre}
+              onChange={(e) => setProveedorNombre(e.target.value)}
+              disabled={guardando}
+            />
+          </div>
+
+          <div className="field">
+            <label htmlFor="proveedorCiudad">Ciudad del proveedor</label>
+            <input
+              id="proveedorCiudad"
+              type="text"
+              placeholder="Ej. Quito"
+              value={proveedorCiudad}
+              onChange={(e) => setProveedorCiudad(e.target.value)}
+              disabled={guardando}
+            />
+          </div>
         </div>
 
         <div className="form-actions">
-          <button
-            type="submit"
-            className="btn-primary"
-            disabled={guardando}
-          >
-            {guardando ? "Guardando en Firestore..." : "Registrar producto"}
+          {enEdicion && (
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => {
+                limpiarFormulario();
+                onCancelarEdicion();
+              }}
+              disabled={guardando}
+            >
+              Cancelar edición
+            </button>
+          )}
+          <button type="submit" className="btn-primary" disabled={guardando}>
+            {guardando
+              ? "Guardando en Firestore..."
+              : enEdicion
+                ? "Guardar cambios"
+                : "Registrar producto"}
           </button>
         </div>
       </form>
