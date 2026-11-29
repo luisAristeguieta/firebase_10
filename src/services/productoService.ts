@@ -4,9 +4,11 @@ import {
   deleteDoc,
   doc,
   getDocs,
+  limit,
   onSnapshot,
   orderBy,
   query,
+  startAfter,
   updateDoc,
   where,
   type QueryDocumentSnapshot,
@@ -109,4 +111,28 @@ export function suscribirProductos(
       onError(error);
     }
   );
+}
+
+export interface PaginaProductos {
+  productos: Producto[];
+  ultimoDoc: QueryDocumentSnapshot | null;
+  tieneMas: boolean;
+}
+
+export async function obtenerProductosPaginados(
+  cursor?: QueryDocumentSnapshot | null
+): Promise<PaginaProductos> {
+  const ref = collection(db, COLLECTION_NAME);
+  const consulta = cursor
+    ? query(ref, orderBy("nombre", "asc"), startAfter(cursor), limit(5))
+    : query(ref, orderBy("nombre", "asc"), limit(5));
+
+  const snapshot = await getDocs(consulta);
+  const docs = snapshot.docs;
+
+  return {
+    productos: docs.map(mapDocumentoAProducto),
+    ultimoDoc: docs.length > 0 ? docs[docs.length - 1] : null,
+    tieneMas: docs.length === 5,
+  };
 }

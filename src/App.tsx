@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ProductoForm } from "./components/ProductoForm";
 import { ProductoList } from "./components/ProductoList";
+import { ProductoPaginado } from "./components/ProductoPaginado";
 import {
   eliminarProducto,
   suscribirProductos,
@@ -104,6 +105,8 @@ function App() {
             void manejarEliminar(producto);
           }}
         />
+
+        <ProductoPaginado />
       </main>
     </div>
   );
