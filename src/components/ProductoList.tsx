@@ -4,6 +4,10 @@ interface ProductoListProps {
   productos: Producto[];
   cargando: boolean;
   eliminandoId: string | null;
+  filtroTecnologia: boolean;
+  indexErrorUrl: string | null;
+  errorConsulta: string | null;
+  onCambiarFiltro: (soloTecnologia: boolean) => void;
   onEditar: (producto: Producto) => void;
   onEliminar: (producto: Producto) => void;
 }
@@ -12,12 +16,16 @@ export function ProductoList({
   productos,
   cargando,
   eliminandoId,
+  filtroTecnologia,
+  indexErrorUrl,
+  errorConsulta,
+  onCambiarFiltro,
   onEditar,
   onEliminar,
 }: ProductoListProps) {
   return (
     <section className="card list-card" aria-labelledby="list-title">
-      <div className="card-header list-header">
+      <div className="card-header list-header-row">
         <div>
           <span className="pill-tag pill-periwinkle">
             {productos.length}{" "}
@@ -27,16 +35,58 @@ export function ProductoList({
             Inventario en Cloud Firestore
           </h2>
           <p className="card-subtitle">
-            Listado de documentos obtenidos mediante <code>getDocs()</code>.
+            {filtroTecnologia
+              ? 'Consulta compuesta: categoría "Tecnología", stock > 0, ordenado por stock ascendente.'
+              : "Listado general de documentos obtenidos mediante getDocs()."}
           </p>
         </div>
+
+        <div className="filter-toggle" role="group" aria-label="Filtro de inventario">
+          <button
+            type="button"
+            className={!filtroTecnologia ? "btn-primary btn-sm" : "btn-secondary btn-sm"}
+            onClick={() => onCambiarFiltro(false)}
+            disabled={cargando}
+          >
+            Ver todos
+          </button>
+          <button
+            type="button"
+            className={filtroTecnologia ? "btn-primary btn-sm" : "btn-secondary btn-sm"}
+            onClick={() => onCambiarFiltro(true)}
+            disabled={cargando}
+          >
+            Filtrar: Tecnología con stock &gt; 0
+          </button>
+        </div>
       </div>
+
+      {errorConsulta && (
+        <div className="alert alert-error" role="alert">
+          <p style={{ margin: "0 0 8px" }}>
+            <strong>Error en la consulta de Firestore:</strong> {errorConsulta}
+          </p>
+          {indexErrorUrl && (
+            <a
+              href={indexErrorUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="btn-primary btn-sm"
+              style={{ display: "inline-block", textDecoration: "none" }}
+            >
+              Crear índice compuesto en Firebase Console
+            </a>
+          )}
+        </div>
+      )}
 
       {cargando ? (
         <p className="empty-state">Cargando productos desde Firestore...</p>
       ) : productos.length === 0 ? (
         <p className="empty-state">
-          No hay productos registrados en la colección <code>productos</code>.
+          {filtroTecnologia
+            ? 'No hay productos de "Tecnología" con stock mayor a 0.'
+            : "No hay productos registrados en la colección productos."}
         </p>
       ) : (
         <div className="table-wrapper">

@@ -4,6 +4,7 @@ import { ProductoList } from "./components/ProductoList";
 import {
   eliminarProducto,
   obtenerProductos,
+  obtenerTecnologiaDisponible,
 } from "./services/productoService";
 import type { Producto } from "./types/producto";
 
@@ -13,20 +14,32 @@ function App() {
   const [eliminandoId, setEliminandoId] = useState<string | null>(null);
   const [productoSeleccionado, setProductoSeleccionado] =
     useState<Producto | null>(null);
+  const [filtroTecnologia, setFiltroTecnologia] = useState(false);
+  const [indexErrorUrl, setIndexErrorUrl] = useState<string | null>(null);
+  const [errorConsulta, setErrorConsulta] = useState<string | null>(null);
 
   const cargarProductos = useCallback(async () => {
     setCargando(true);
+    setIndexErrorUrl(null);
+    setErrorConsulta(null);
+
     try {
-      const lista = await obtenerProductos();
+      const lista = filtroTecnologia
+        ? await obtenerTecnologiaDisponible()
+        : await obtenerProductos();
       setProductos(lista);
     } catch (err) {
       const message =
         err instanceof Error ? err.message : "Error desconocido al cargar.";
-      alert(`No se pudieron cargar los productos: ${message}`);
+      const urlMatch = message.match(/https:\/\/console\.firebase\.google\.com\S+/);
+      if (urlMatch) {
+        setIndexErrorUrl(urlMatch[0]);
+      }
+      setErrorConsulta(message);
     } finally {
       setCargando(false);
     }
-  }, []);
+  }, [filtroTecnologia]);
 
   useEffect(() => {
     void cargarProductos();
@@ -83,6 +96,12 @@ function App() {
           productos={productos}
           cargando={cargando}
           eliminandoId={eliminandoId}
+          filtroTecnologia={filtroTecnologia}
+          indexErrorUrl={indexErrorUrl}
+          errorConsulta={errorConsulta}
+          onCambiarFiltro={(soloTecnologia) =>
+            setFiltroTecnologia(soloTecnologia)
+          }
           onEditar={(producto) => setProductoSeleccionado(producto)}
           onEliminar={(producto) => {
             void manejarEliminar(producto);

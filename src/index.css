@@ -333,3 +333,17 @@ code {
   gap: 8px;
   justify-content: flex-end;
 }
+
+.list-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.filter-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
