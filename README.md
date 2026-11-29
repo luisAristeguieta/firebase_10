@@ -58,35 +58,36 @@ Cada documento en la colección `productos` sigue la siguiente estructura:
 
 ```text
 finalFirebase/
-├── Entregables/
-│   ├── Actividad # 1/
-│   ├── Actividad # 2/
-│   ├── Actividad # 3/
-│   ├── Actividad # 4/
-│   └── Actividad # 5/
-├── public/
-│   ├── favicon.svg
-│   └── icons.svg
-├── src/
-│   ├── assets/
-│   ├── components/
-│   │   ├── ProductoForm.tsx
-│   │   ├── ProductoList.tsx
-│   │   └── ProductoPaginado.tsx
-│   ├── firebase/
-│   │   └── config.ts
-│   ├── services/
-│   │   └── productoService.ts
-│   ├── types/
-│   │   └── producto.ts
-│   ├── App.tsx
-│   ├── index.css
-│   └── main.tsx
-├── DESIGN.md
-├── index.html
-├── package.json
-├── tsconfig.json
-└── vite.config.ts
+├── Entregables/                        # Capturas y enlaces de verificación
+│   ├── Actividad # 1/                  # Evidencias de registro y validación
+│   ├── Actividad # 2/                  # Evidencias CRUD y mapa proveedor
+│   ├── Actividad # 3/                  # Evidencias de filtro e índice compuesto
+│   ├── Actividad # 4/                  # Enlace de edición en vivo (onSnapshot)
+│   └── Actividad # 5/                  # Evidencias de paginación por cursores
+├── public/                             # Recursos estáticos públicos
+│   ├── favicon.svg                     # Ícono de la aplicación
+│   └── icons.svg                       # Sprites e íconos SVG
+├── src/                                # Código fuente principal
+│   ├── assets/                         # Recursos gráficos internos
+│   ├── components/                     # Componentes de interfaz React
+│   │   ├── ProductoForm.tsx            # Formulario de creación y edición
+│   │   ├── ProductoList.tsx            # Listado en tiempo real y filtro compuesto
+│   │   └── ProductoPaginado.tsx        # Catálogo paginado con limit(5) y startAfter()
+│   ├── firebase/                       # Configuración del cliente Firebase
+│   │   └── config.ts                   # Inicialización de Firebase y Cloud Firestore
+│   ├── services/                       # Capa de acceso a datos en Firestore
+│   │   └── productoService.ts          # CRUD, query, onSnapshot y paginación
+│   ├── types/                          # Definiciones TypeScript
+│   │   └── producto.ts                 # Interfaces Proveedor, Producto y ProductoInput
+│   ├── App.tsx                         # Componente raíz de la aplicación
+│   ├── index.css                       # Tokens de diseño (DESIGN.md) y estilos globales
+│   └── main.tsx                        # Punto de entrada React
+├── DESIGN.md                           # Sistema de diseño visual
+├── index.html                          # Plantilla HTML principal
+├── package.json                        # Dependencias y scripts del proyecto
+├── README.md                           # Documentación del proyecto y evidencias
+├── tsconfig.json                       # Configuración de TypeScript
+└── vite.config.ts                      # Configuración de Vite
 ```
 
 ---
