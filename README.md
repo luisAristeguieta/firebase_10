@@ -1,75 +1,146 @@
-# React + TypeScript + Vite
+# Sistema de Gestión de Inventario — React, TypeScript y Cloud Firestore
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Aplicación web para la gestión de inventario conectada al proyecto de Cloud Firestore `productos-2a9a6`. Implementa operaciones CRUD completas, modelado de datos con objetos anidados (`Map`), consultas compuestas con índice en servidor, sincronización en tiempo real mediante `onSnapshot` y paginación por cursores (`limit(5)` + `startAfter()`).
 
-Currently, two official plugins are available:
+---
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Funcionalidades y Operaciones Firestore
 
-## React Compiler
+Todas las operaciones de acceso a datos se centralizan en `src/services/productoService.ts` sobre la colección `productos`:
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **Registro (`crearProducto`):** Inserta nuevos documentos con ID autogenerado mediante `addDoc()`, validando nombre, categoría, precio (`>= 0`) y stock (`>= 0`).
+- **Lectura (`obtenerProductos`):** Recupera los documentos de la colección mediante `getDocs()`.
+- **Actualización (`actualizarProducto`):** Modifica campos específicos de un documento existente usando `doc()` y `updateDoc()`.
+- **Eliminación (`eliminarProducto`):** Borra un documento seleccionado mediante `doc()` y `deleteDoc()`, previa confirmación del usuario.
+- **Consulta compuesta (`obtenerTecnologiaDisponible`):** Filtra directamente en Firestore con `where("categoria", "==", "Tecnología")`, `where("stock", ">", 0)` y `orderBy("stock", "asc")`, capturando el enlace de creación del índice compuesto si Firestore retorna `failed-precondition`.
+- **Sincronización en tiempo real (`suscribirProductos`):** Mantiene el listado actualizado automáticamente con `onSnapshot()` tanto en la vista general como en la vista filtrada, cancelando la suscripción con `unsubscribe()` al desmontar o cambiar de filtro.
+- **Paginación por cursores (`obtenerProductosPaginados`):** Navega el catálogo ordenado alfabéticamente (`orderBy("nombre", "asc")`) en bloques de 5 documentos (`limit(5)`) usando cursores `startAfter()` e historial de páginas.
 
-## Expanding the ESLint configuration
+---
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## Modelo de Datos NoSQL (`productos`)
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+Cada documento en la colección `productos` sigue la siguiente estructura:
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```json
+{
+  "nombre": "Laptop Dell XPS 13",
+  "categoria": "Tecnología",
+  "precio": 1299,
+  "stock": 2,
+  "proveedor": {
+    "nombre": "Distribuidora ABC",
+    "ciudad": "Quito"
+  }
+}
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+---
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Diagrama de Flujo
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```text
+[ Escritura / Edición ]
+  ProductoForm.tsx ──(validación)──▶ productoService.ts (addDoc / updateDoc) ──▶ Firestore (productos)
 
+[ Lectura en Tiempo Real y Filtro ]
+  Firestore (productos) ──(onSnapshot / query + where + orderBy)──▶ App.tsx ──▶ ProductoList.tsx
+                                                                       ▲
+                                                        cleanup: unsubscribe()
+
+[ Paginación por Cursores ]
+  ProductoPaginado.tsx ──(orderBy("nombre","asc"), limit(5), startAfter(cursor))──▶ productoService.ts ──▶ Firestore
 ```
+
+---
+
+## Estructura del Proyecto
+
+```text
+finalFirebase/
+├── Entregables/
+│   ├── Actividad # 1/
+│   ├── Actividad # 2/
+│   ├── Actividad # 3/
+│   ├── Actividad # 4/
+│   └── Actividad # 5/
+├── public/
+│   ├── favicon.svg
+│   └── icons.svg
+├── src/
+│   ├── assets/
+│   ├── components/
+│   │   ├── ProductoForm.tsx
+│   │   ├── ProductoList.tsx
+│   │   └── ProductoPaginado.tsx
+│   ├── firebase/
+│   │   └── config.ts
+│   ├── services/
+│   │   └── productoService.ts
+│   ├── types/
+│   │   └── producto.ts
+│   ├── App.tsx
+│   ├── index.css
+│   └── main.tsx
+├── DESIGN.md
+├── index.html
+├── package.json
+├── tsconfig.json
+└── vite.config.ts
+```
+
+---
+
+## Tecnologías
+
+| Tecnología | Uso |
+| :--- | :--- |
+| **React 19** | Construcción de la interfaz de usuario y manejo de estado |
+| **TypeScript** | Tipado estricto de componentes, servicios y modelos de dominio |
+| **Vite 8** | Entorno de desarrollo rápido y empaquetado de producción |
+| **Firebase SDK 13** | Conexión y operaciones en tiempo real con Cloud Firestore |
+
+---
+
+## Instalación y Ejecución
+
+1. Clonar el repositorio e ingresar a la carpeta del proyecto:
+   ```bash
+   cd finalFirebase
+   ```
+2. Instalar las dependencias:
+   ```bash
+   npm install
+   ```
+3. Iniciar el servidor de desarrollo:
+   ```bash
+   npm run dev
+   ```
+4. Generar la compilación de producción:
+   ```bash
+   npm run build
+   ```
+
+---
+
+## Evidencias de Verificación
+
+| Evidencia | Captura |
+| :--- | :--- |
+| Validación de campos obligatorios en formulario | ![Formulario Obligatorio](Entregables/Actividad%20%23%201/Formulario%20Obligatorio.PNG) |
+| Confirmación de registro exitoso | ![Registro Exitoso](Entregables/Actividad%20%23%201/Registro%20Exitoso.PNG) |
+| Documento creado en Firebase Console | ![Console Registro Exitoso](Entregables/Actividad%20%23%201/Console%20Fire%20Base%20Registro%20Exitoso.PNG) |
+| Listado general de productos | ![Listado de Productos](Entregables/Actividad%20%23%202/Listados%20de%20Productos.PNG) |
+| Edición de producto en la interfaz | ![Edición de Producto](Entregables/Actividad%20%23%202/Edicion%20Producto.PNG) |
+| Confirmación de edición exitosa | ![Edición Exitosa](Entregables/Actividad%20%23%202/Edicion%20Exitosa.PNG) |
+| Cambio reflejado en Firebase Console | ![Console Edición Exitosa](Entregables/Actividad%20%23%202/Console%20Edicion%20Existosa.PNG) |
+| Eliminación de producto en la interfaz | ![Eliminación de Producto](Entregables/Actividad%20%23%202/Eliminacion%20de%20un%20producto.PNG) |
+| Documento eliminado en Firebase Console | ![Console Producto Eliminado](Entregables/Actividad%20%23%202/Console%20Producto%20Eliminado.PNG) |
+| Filtro compuesto de Tecnología con stock > 0 | ![Filtro Exitoso](Entregables/Actividad%20%23%203/Filtro%20Exitoso.PNG) |
+| Solicitud de índice compuesto | ![Índice Compuesto](Entregables/Actividad%20%23%203/Indice.PNG) |
+| Índice compuesto habilitado en Firebase Console | ![Índice Exitoso](Entregables/Actividad%20%23%203/Indice%20Exitoso.PNG) |
+| Video de edición en vivo (`onSnapshot`) | [evidencia-edicion-en-vivo.txt](Entregables/Actividad%20%23%204/evidencia-edicion-en-vivo.txt) |
+| Paginación por cursores — Página 1 (5 productos) | ![Paginación Página 1](Entregables/Actividad%20%23%205/Mostrando%20Filtros%20de%205%20productos.PNG) |
+| Paginación por cursores — Página 2 | ![Paginación Página 2](Entregables/Actividad%20%23%205/Mostrando%20Filtros%20de%205%20productos%202.PNG) |
+| Paginación por cursores — Página 3 | ![Paginación Página 3](Entregables/Actividad%20%23%205/Mostrando%20Filtros%20de%205%20productos%203.PNG) |
+| Código de paginación con `limit(5)` y `startAfter()` | ![Código limit 5](Entregables/Actividad%20%23%205/Codigo%20limit%205.PNG) |
